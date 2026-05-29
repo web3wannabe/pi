@@ -245,3 +245,29 @@ git pull --rebase && git push
 ### User override
 
 If the user instructions conflict with rules set out here, ask for confirmation that they want to override the rules. Only then execute their instructions.
+
+## Cursor Cloud specific instructions
+
+### Overview
+
+This is a pure CLI/library monorepo (no Docker, no databases, no backend services). The main product is `pi`, an interactive coding agent CLI at `packages/coding-agent`. Supporting packages: `packages/ai` (LLM API), `packages/agent` (agent runtime), `packages/tui` (terminal UI), `packages/web-ui` (web components).
+
+### Build requirement for check
+
+`npm run check` requires `npm run build` to have been run first. The web-ui package uses `tsc` which needs compiled `.d.ts` files from upstream packages. The update script handles both `npm install` and `npm run build`.
+
+### Generated model files
+
+`packages/ai/src/models.generated.ts` and `packages/ai/src/image-models.generated.ts` are regenerated during `npm run build` from live external APIs (models.dev, OpenRouter, Vercel AI Gateway). Model IDs change over time, which can cause type errors in test files that reference specific model names. These type errors are transient and resolve when the test files are updated to match current model IDs.
+
+### Running the coding agent from source
+
+Use `./pi-test.sh` from the repo root. It runs `packages/coding-agent/src/cli.ts` via `tsx`. Requires at least one LLM API key (e.g. `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`) to do anything useful. Without API keys, the CLI starts but reports no available models.
+
+### Running tests
+
+Use `./test.sh` from the repo root, which unsets all API keys and runs `npm test`. Most LLM-dependent tests are skipped without API keys. To run a specific test file, `cd` into the package directory and run: `npx tsx ../../node_modules/vitest/dist/cli.js --run test/specific.test.ts`
+
+### Lint and type check
+
+Run `npm run check` from the repo root. This runs Biome (lint/format with `--write`), `tsgo --noEmit` (type checking), browser smoke check, and web-ui specific checks.
